@@ -36,7 +36,7 @@ interface RowRendererProps {
   rowKey: string;
 }
 
-function RowRenderer({
+function RowRendererInner({
   index,
   style,
   rows,
@@ -87,6 +87,10 @@ function RowRenderer({
   );
 }
 
+// memo: rows/columns 引用稳定 (由 useMemo 生成的数据 + 模块级 columns),
+// 滚动时同一行不会重复渲染,减少虚拟滚动的渲染开销
+const RowRenderer = React.memo(RowRendererInner);
+
 // ============================================================
 // VirtualTable 组件
 // ============================================================
@@ -108,13 +112,27 @@ function VirtualTable<T extends Record<string, unknown>>({
   rowKey,
   virtual = true,
 }: VirtualTableProps<T>) {
+  // useMemo 稳定 rowProps 引用: react-window 滚动时若 rowProps 每次新建,
+  // 所有可见行都会重渲染 (memo 失效), 导致滚动卡顿
+  // 注意: Hook 必须在任何 early return 之前调用 (Hooks 规则)
+  const rowProps = React.useMemo(
+    () =>
+      ({
+        rows: data as Record<string, unknown>[],
+        columns: columns as ColumnsType<any>,
+        rowKey,
+      }) as any,
+    [data, columns, rowKey],
+  );
+
   if (!virtual) {
     return (
       <Table<T>
         columns={columns}
         dataSource={data as readonly T[]}
         rowKey={rowKey}
-        pagination={{ pageSize: 50, showSizeChanger: true }}
+        // 普通模式: 禁用分页, 真实渲染全部数据, 与虚拟模式形成公平对比
+        pagination={false}
         scroll={{ y: visibleHeight }}
         size="small"
       />
@@ -129,13 +147,7 @@ function VirtualTable<T extends Record<string, unknown>>({
       overscanCount={5}
       defaultHeight={visibleHeight}
       rowComponent={RowRenderer as any}
-      rowProps={
-        {
-          rows: data as Record<string, unknown>[],
-          columns: columns as ColumnsType<any>,
-          rowKey,
-        } as any
-      }
+      rowProps={rowProps}
     />
   );
 }
