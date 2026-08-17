@@ -24,27 +24,27 @@ const { Title, Text, Paragraph } = Typography;
 /** Member 可用功能 */
 const AVAILABLE = [
   {
-    name: '个人工作台',
-    desc: '查看个人任务和工作面板',
-    path: '/dashboard/workplace',
-    icon: <DesktopOutlined />,
-  },
-  {
-    name: '基础列表',
-    desc: '查看团队的基础信息列表',
-    path: '/list/basic-list',
-    icon: <ThunderboltOutlined />,
-  },
-  {
     name: 'AI 助手',
     desc: '智能问答和工作辅助工具',
     path: '/chatbot',
     icon: <RobotOutlined />,
   },
   {
-    name: '个人中心 & 设置',
-    desc: '管理个人信息和通知偏好',
-    path: '/account/center',
+    name: '个人资料',
+    desc: '查看个人基础信息和订单详情',
+    path: '/profile/basic',
+    icon: <DesktopOutlined />,
+  },
+  {
+    name: '操作结果页',
+    desc: '查看操作成功 / 失败反馈',
+    path: '/result/success',
+    icon: <CheckCircleOutlined />,
+  },
+  {
+    name: '权限演示',
+    desc: '了解按钮级权限控制的实际效果',
+    path: '/exception/403',
     icon: <SettingOutlined />,
   },
 ];

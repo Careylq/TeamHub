@@ -52,9 +52,9 @@ const QUICK_STEPS = [
   },
   {
     step: 2,
-    title: '创建和分配任务',
-    desc: '前往表单页创建新任务，或通过表格列表批量管理任务状态。',
-    path: '/form/basic-form',
+    title: '管理团队任务',
+    desc: '前往表格列表页创建、编辑和批量管理团队任务。',
+    path: '/list/table-list',
   },
   {
     step: 3,
