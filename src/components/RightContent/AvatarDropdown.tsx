@@ -1,7 +1,7 @@
 import {
   LogoutOutlined,
-  SettingOutlined,
-  SkinOutlined,
+  MoonOutlined,
+  SunOutlined,
 } from '@ant-design/icons';
 import { history, useModel } from '@umijs/max';
 import type { MenuProps } from 'antd';
@@ -34,6 +34,9 @@ export const AvatarDropdown: React.FC<GlobalHeaderRightProps> = ({
   };
   const { initialState, setInitialState } = useModel('@@initialState');
 
+  /** 当前是否为暗色主题 (navTheme: realDark = 暗色) */
+  const isDark = initialState?.settings?.navTheme === 'realDark';
+
   const onMenuClick: MenuProps['onClick'] = (event) => {
     const { key } = event;
     if (key === 'logout') {
@@ -43,11 +46,17 @@ export const AvatarDropdown: React.FC<GlobalHeaderRightProps> = ({
       loginOut();
       return;
     }
+    // 浅/深主题切换: 直接修改 settings.navTheme, 不依赖 SettingDrawer
     if (key === 'theme') {
-      setInitialState((s) => ({ ...s, settingDrawerOpen: true }));
+      setInitialState((s) => ({
+        ...(s ?? {}),
+        settings: {
+          ...(s?.settings ?? {}),
+          navTheme: isDark ? 'light' : 'realDark',
+        },
+      }));
       return;
     }
-    history.push(`/account/${key}`);
   };
 
   if (!initialState) {
@@ -62,14 +71,9 @@ export const AvatarDropdown: React.FC<GlobalHeaderRightProps> = ({
 
   const menuItems: MenuProps['items'] = [
     {
-      key: 'settings',
-      icon: <SettingOutlined />,
-      label: '个人设置',
-    },
-    {
       key: 'theme',
-      icon: <SkinOutlined />,
-      label: '主题设置',
+      icon: isDark ? <SunOutlined /> : <MoonOutlined />,
+      label: isDark ? '切换浅色主题' : '切换深色主题',
     },
     {
       type: 'divider' as const,
