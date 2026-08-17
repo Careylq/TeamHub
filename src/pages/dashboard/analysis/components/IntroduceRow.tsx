@@ -9,6 +9,9 @@ import Yuan from '../utils/Yuan';
 import { ChartCard, Field } from './Charts';
 import Trend from './Trend';
 
+// 渲染计数 (验证 React.memo 是否跳过无效重渲染)
+let introduceRenderCount = 0;
+
 const topColResponsiveProps = {
   xs: 24,
   sm: 12,
@@ -27,6 +30,8 @@ const IntroduceRow = ({
   visitData: DataItem[];
 }) => {
   const { styles } = useStyles();
+  // 渲染计数: 若 memo 生效, Tab 切换时此日志不应频繁出现
+  console.log(`[memo] IntroduceRow 渲染 #${++introduceRenderCount}`);
   return (
     <Row gutter={24}>
       <Col {...topColResponsiveProps}>

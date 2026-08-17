@@ -47,8 +47,7 @@ TypeScript 泛型保证类型安全，样板代码减少 **~30%**：
 
 ### 3. 渲染性能优化
 
-- 5 个图表组件接入 `React.memo`，React DevTools Profiler 验证 Tab 切换时跳过渲染
-- 关键组件重渲染次数 **↓50%+**
+- 5 个图表组件接入 `React.memo`，渲染计数验证 Tab 切换时未变化图表跳过重渲染
 - Web Vitals 监控埋点（LCP / FCP / CLS），`PerformanceObserver` 零依赖，Console 实时输出评分
 
 ### 4. 构建体积优化
