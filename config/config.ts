@@ -107,6 +107,12 @@ export default defineConfig({
    *   depPerChunk: 每个大型依赖一个独立 chunk,最细粒度
    *   granularChunks: 按使用频率智能分组 (umi 4.4+)
    * @doc https://umijs.org/docs/api/config#codesplitting
+   *
+   * ★ 为什么选 bigVendors (面试要点):
+   * - 把 node_modules 大依赖 (antd/@ant-design/plots 等) 合并成独立 vendor chunk
+   * - 业务代码和第三方代码物理分离 → 依赖不变时, chunk 文件名 (content hash) 不变
+   *   → 用户浏览器长期缓存 vendor chunk, 每次发版只下载变化的业务代码
+   * - 实测: JS 总包 5.44MB / 77 chunk / 最大 vendor chunk 1.32MB (含 @ant-design/plots)
    */
   codeSplitting: {
     jsStrategy: 'bigVendors',

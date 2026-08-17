@@ -112,10 +112,18 @@ const ROLE_CONFIG: Record<string, { label: string; color: string }> = {
 };
 
 const Admin: React.FC = () => {
+  // useModel('@@initialState'): 读写全局状态
+  // setInitialState: 修改全局状态 → 所有 useModel('@@initialState') 订阅方自动更新
+  // 这正是"一键切换角色, 菜单/按钮实时变化"的机制来源
   const { initialState, setInitialState } = useModel('@@initialState');
   const currentRole = initialState?.currentUser?.access ?? '';
 
-  /** 切换角色 (演示用 — 直接修改 @@initialState) */
+  /**
+   * 切换角色 (演示用 — 直接修改 @@initialState)
+   * ★ 原理 (面试要点): 不改后端、不改路由配置, 只改全局状态里的 currentUser.access
+   *   → useModel 订阅方 (access.ts / AccessControl / ProLayout 菜单) 全部自动重算
+   *   → 菜单和按钮立即变化, 演示 RBAC 的"运行时生效"
+   */
   const switchRole = (role: Role) => {
     if (!initialState?.currentUser) return;
     setInitialState((s) => {
@@ -124,8 +132,8 @@ const Admin: React.FC = () => {
         ...s,
         currentUser: {
           ...s.currentUser,
-          access: role,
-          name: ROLE_CONFIG[role]?.label ?? role,
+          access: role, // 只改角色字段
+          name: ROLE_CONFIG[role]?.label ?? role, // 名字同步成角色标签 (便于观察)
         },
       };
     });

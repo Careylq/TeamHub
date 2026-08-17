@@ -21,12 +21,16 @@ import CreateForm from './components/CreateForm';
 import UpdateForm from './components/UpdateForm';
 
 const TableList: React.FC = () => {
+  // actionRef: 命令式控制 ProTable (如删除后 reload 刷新列表)
   const actionRef = useRef<ActionType | null>(null);
+  // react-query: 管理列表/删除的服务端状态 (缓存失效/乐观更新)
   const queryClient = useQueryClient();
+  // usePermission: 逻辑里判断权限 (handleRemove 里检查 canDelete)
   const { is } = usePermission();
 
   // useFormModal: useReducer 状态机管理详情 Drawer 的 open + record,
   // 保证"打开"与"当前记录"原子更新 (不可能出现 open=true 但 record=undefined)
+  // 改造点: 原来是 showDetail + currentRow 两个 useState, 现在合并为原子状态机
   const {
     open: detailOpen,
     editingRecord: currentRow,
@@ -41,8 +45,12 @@ const TableList: React.FC = () => {
    * */
   const intl = useIntl();
 
+  // antd v6 message: useMessage 返回实例 (区别于静态 message.xxx, 支持上下文)
   const [messageApi, contextHolder] = message.useMessage();
 
+  // useMutation: 删除操作的服务端状态管理
+  // - mutate: 触发删除; isPending: 删除进行中 (按钮 loading)
+  // - onSuccess: 清空选中 → 刷新表格 → 失效 react-query 缓存 → 提示
   const { mutate: delRun, isPending: loading } = useMutation({
     mutationFn: removeRule,
     onSuccess: () => {
@@ -241,6 +249,9 @@ const TableList: React.FC = () => {
       }
 
       // 前端权限守卫 (后端也有独立鉴权)
+      // ★ 面试要点: 前端权限是 UI 层优化 (不让没权限的人点删除按钮/逻辑)
+      //   真正的安全防线在后端 (每个 API 都要做权限校验, 不信任前端)
+      //   → 主动说出这个边界是加分项
       if (!is('canDelete')) {
         messageApi.error('无删除权限');
         return;

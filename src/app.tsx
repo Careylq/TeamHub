@@ -21,6 +21,16 @@ const isDev = process.env.NODE_ENV === 'development';
 const loginPath = '/user/login';
 
 /**
+ * getInitialState — Umi 运行时配置: 应用启动时执行一次
+ *
+ * ★ 职责 (面试要点):
+ * - 返回的对象成为全局状态 @@initialState, 所有 useModel('@@initialState') 的订阅方共享
+ * - 在这里拉取 currentUser → 塞进全局状态 → access.ts / ProLayout / 各组件都能读到
+ * - 未登录 (请求失败) → 跳转登录页, 带 redirect 参数 (登录后跳回原页面)
+ *
+ * ★ 执行时机: 应用启动时执行一次, 路由切换不会重新执行
+ *   → 这就是"currentUser 每次刷新只请求 1 次"的原因
+ *
  * @see https://umijs.org/docs/api/runtime-config#getinitialstate
  * */
 export async function getInitialState(): Promise<{
@@ -30,6 +40,12 @@ export async function getInitialState(): Promise<{
   fetchUserInfo?: () => Promise<API.CurrentUser | undefined>;
   settingDrawerOpen?: boolean;
 }> {
+  /**
+   * fetchUserInfo — 拉取用户信息 (闭包函数)
+   * - 放在 getInitialState 内部: 既能启动时调用, 也能暴露给其他组件 (登录页)
+   * - skipErrorHandler: 跳过全局错误提示 (401 自己处理, 不弹错误消息)
+   * - 成功后把 token 存 localStorage (模拟真实后端返回 token 的场景)
+   */
   const fetchUserInfo = async () => {
     try {
       const msg = await queryCurrentUser({
@@ -41,6 +57,7 @@ export async function getInitialState(): Promise<{
       }
       return msg.data;
     } catch (_error) {
+      // 401 等错误 → 跳登录页, 带当前路径作为 redirect (登录后跳回)
       const { pathname, search, hash } = history.location;
       history.replace(
         `${loginPath}?redirect=${encodeURIComponent(pathname + search + hash)}`,
@@ -50,6 +67,7 @@ export async function getInitialState(): Promise<{
   };
   // 如果不是登录页面，执行
   const { location } = history;
+  // 登录/注册页不需要拉用户信息 (还没登录), 其他页面才拉
   if (
     ![loginPath, '/user/register', '/user/register-result'].includes(
       location.pathname,
@@ -63,6 +81,7 @@ export async function getInitialState(): Promise<{
       settingDrawerOpen: false,
     };
   }
+  // 登录页分支: 不拉用户, 只提供 fetchUserInfo 给登录页用
   return {
     fetchUserInfo,
     settings: defaultSettings as Partial<LayoutSettings>,
@@ -187,16 +206,30 @@ export const layout: RunTimeLayoutConfig = ({
  * 它基于 axios 提供了一套统一的网络请求和错误处理方案。
  * @doc https://umijs.org/docs/max/request#配置
  */
+/**
+ * request — Umi 全局请求配置 (基于 axios 封装)
+ * ★ 职责 (面试要点): 所有页面调 request() 都走这里
+ * - baseURL: 开发环境空 (走 mock), 生产指向 demo worker
+ * - ...errorConfig: 合并错误处理配置 (requestErrorConfig.ts)
+ *   → 包含 token 注入拦截器 + 统一错误提示
+ */
 export const request: RequestConfig = {
   baseURL: isDev ? '' : 'https://pro-api.ant-design-demo.workers.dev',
   ...errorConfig,
 };
 
+/**
+ * rootContainer — Umi 运行时配置: 包裹整个应用的根组件
+ * ★ 用途 (面试要点): 全局副作用/全局包裹都放这
+ * - OfflineBanner: 离线提示条 (navigator.onLine 监听)
+ * - ErrorBoundary: 全局错误边界 (渲染崩溃时显示友好页面而非白屏)
+ * - initWebVitals: 启动性能监控 (延迟到下一 tick, 确保 DOM 就绪)
+ */
 export function rootContainer(container: React.ReactNode) {
   // 初始化 Web Vitals 性能监控 (LCP/INP/CLS/FCP)
   // rootContainer 是 umi 运行时配置函数,在应用启动时执行一次
   if (typeof window !== 'undefined') {
-    // 延迟初始化以确保 DOM 就绪
+    // 延迟初始化以确保 DOM 就绪 (setTimeout 0 → 推到事件循环末尾)
     setTimeout(() => initWebVitals(), 0);
   }
 

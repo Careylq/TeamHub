@@ -11,18 +11,28 @@
  * @doc https://umijs.org/docs/guides/routes
  */
 export default [
+  // ============================================================
+  // 路由权限模型（面试要点）
+  // ------------------------------------------------------------
+  // 1. 每个路由可配 access: 'canXXX' 字段, 对应 src/access.ts 返回的权限 key
+  // 2. 父子路由权限是"与"关系:
+  //    - 子路由【没有】access → 继承父级权限 (如 /form 的三个子路由)
+  //    - 子路由【有】access   → 父 && 子 都要满足 (如 /dashboard/analysis)
+  // 3. access 为 false 的路由 → 不出现在菜单; 直接访问 URL → 重定向 403
+  // 4. 有 name + icon 的路由 → 生成菜单项; 有 routes 子级 → 可展开分组
+  // ============================================================
   {
     path: '/user',
-    layout: false,
+    layout: false, // 不套 ProLayout 外壳 (登录/注册是独立全屏页, 无侧边菜单)
     routes: [
       {
         path: '/user/login',
         name: 'login',
-        component: './user/login',
+        component: './user/login', // 相对 src/pages 解析 → src/pages/user/login/index.tsx
       },
       {
         path: '/user',
-        redirect: '/user/login',
+        redirect: '/user/login', // 访问 /user 自动跳登录页 (客户端跳转, 非 HTTP 302)
       },
       {
         name: 'register-result',
@@ -39,7 +49,7 @@ export default [
       {
         name: '404',
         component: './exception/404',
-        path: '/user/*',
+        path: '/user/*', // 用户区通配符: 未匹配的 /user/xxx 都走 404
       },
     ],
   },
@@ -48,12 +58,13 @@ export default [
     name: 'welcome',
     icon: 'home',
     component: './Welcome',
+    // 无 access → 全员可见 (欢迎页)
   },
   {
     path: '/admin',
     name: 'admin',
     icon: 'crown',
-    access: 'canViewAdminPanel',
+    access: 'canViewAdminPanel', // ★ 仅 admin: access.ts 里 canViewAdminPanel = isAdmin
     routes: [
       {
         path: '/admin',
@@ -62,7 +73,7 @@ export default [
       {
         path: '/admin/sub-page',
         name: 'sub-page',
-        component: './Admin',
+        component: './Admin', // 权限演示面板 (一键切换角色)
       },
     ],
   },
@@ -70,7 +81,7 @@ export default [
     path: '/dashboard',
     name: 'dashboard',
     icon: 'dashboard',
-    access: 'isLoggedIn',
+    access: 'isLoggedIn', // 分组级: 登录可见
     routes: [
       {
         path: '/dashboard',
@@ -81,21 +92,21 @@ export default [
         icon: 'barChart',
         path: '/dashboard/analysis',
         component: './dashboard/analysis',
-        access: 'canViewFullDashboard',
+        access: 'canViewFullDashboard', // 子级: admin+lead (父 isLoggedIn && 子 canViewFullDashboard)
       },
       {
         name: 'monitor',
         icon: 'monitor',
         path: '/dashboard/monitor',
         component: './dashboard/monitor',
-        access: 'canViewFullDashboard',
+        access: 'canViewFullDashboard', // admin+lead
       },
       {
         name: 'workplace',
         icon: 'desktop',
         path: '/dashboard/workplace',
         component: './dashboard/workplace',
-        access: 'canViewPersonalDashboard',
+        access: 'canViewPersonalDashboard', // 全员 (登录即可) → member 的 dashboard 下只有这一项
       },
     ],
   },
@@ -103,7 +114,7 @@ export default [
     path: '/form',
     icon: 'form',
     name: 'form',
-    access: 'canManageTeam',
+    access: 'canManageTeam', // 分组级: admin+lead → member 整个 form 分组不可见
     routes: [
       {
         path: '/form',
@@ -114,6 +125,7 @@ export default [
         icon: 'form',
         path: '/form/basic-form',
         component: './form/basic-form',
+        // 子路由无 access → 继承父级 canManageTeam
       },
       {
         name: 'step-form',
@@ -139,7 +151,7 @@ export default [
         path: '/list/search',
         name: 'search-list',
         component: './list/search',
-        access: 'canManageTeam',
+        access: 'canManageTeam', // 二级分组: admin+lead
         routes: [
           {
             path: '/list/search',
@@ -174,28 +186,28 @@ export default [
         icon: 'table',
         path: '/list/table-list',
         component: './table-list',
-        access: 'canManageTeam',
+        access: 'canManageTeam', // admin+lead
       },
       {
         name: 'virtual-list',
         icon: 'thunderbolt',
         path: '/list/virtual-list',
         component: './list/virtual-list',
-        access: 'canManageTeam',
+        access: 'canManageTeam', // 虚拟滚动演示页: admin+lead
       },
       {
         name: 'basic-list',
         icon: 'unorderedList',
         path: '/list/basic-list',
         component: './list/basic-list',
-        access: 'canViewPersonalDashboard',
+        access: 'canViewPersonalDashboard', // 全员
       },
       {
         name: 'card-list',
         icon: 'creditCard',
         path: '/list/card-list',
         component: './list/card-list',
-        access: 'canViewPersonalDashboard',
+        access: 'canViewPersonalDashboard', // 全员
       },
     ],
   },
@@ -214,13 +226,14 @@ export default [
         icon: 'idcard',
         path: '/profile/basic',
         component: './profile/basic',
+        // 无 access → 继承 isLoggedIn (全员)
       },
       {
         name: 'advanced',
         icon: 'crown',
         path: '/profile/advanced',
         component: './profile/advanced',
-        access: 'canManageTeam',
+        access: 'canManageTeam', // 高级详情: admin+lead
       },
     ],
   },
@@ -228,6 +241,7 @@ export default [
     name: 'result',
     icon: 'checkCircle',
     path: '/result',
+    // 无 access → 全员可见 (系统反馈页, 任何人可能遇到提交成功/失败)
     routes: [
       {
         path: '/result',
@@ -251,6 +265,7 @@ export default [
     name: 'exception',
     icon: 'warning',
     path: '/exception',
+    // 无 access → 全员可见 (错误页)
     routes: [
       {
         path: '/exception',
@@ -280,6 +295,7 @@ export default [
     name: 'account',
     icon: 'user',
     path: '/account',
+    // 无 access → 全员可见 (个人中心/设置, 每个人都能改自己资料)
     routes: [
       {
         path: '/account',
@@ -304,13 +320,14 @@ export default [
     name: 'chatbot',
     icon: 'robot',
     component: './chatbot',
+    // 无 access → 全员可见 (AI 助手全员可用)
   },
   {
     path: '/',
-    redirect: '/dashboard/analysis',
+    redirect: '/dashboard/analysis', // 根路径 → 跳效能看板
   },
   {
     component: './exception/404',
-    path: '/*',
+    path: '/*', // 全局兜底 404
   },
 ];

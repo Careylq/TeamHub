@@ -151,11 +151,8 @@ TeamHub/
 │   │   └── ant-design-pro/        #   OpenAPI 自动生成（勿手动修改）
 │   └── locales/                   # 国际化（8 种语言）
 ├── mock/                          # Mock 数据（Express 风格）
-├── cloudflare-worker/             # Cloudflare Worker 后端（计划中，基于 Hono）
 ├── scripts/                       # 工具脚本
-│   ├── analyze-bundle.js          #   Bundle 体积分析
-│   ├── simple.js                  #   精简版切换（不可逆）
-│   └── i18n-remove.js             #   国际化文件清理
+│   └── analyze-bundle.js          #   Bundle 体积分析
 └── CLAUDE.md                      # AI 辅助开发配置
 ```
 
@@ -181,29 +178,6 @@ TeamHub/
 | AI | @ant-design/x 2 | 聊天助手 |
 | 代码规范 | Biome 2 | Lint + Format |
 | 测试 | Vitest 4 + Testing Library | 单元测试 |
-| 后端 | Hono + Cloudflare Worker（计划中） | API 服务 |
-
----
-
-## 🔧 Cloudflare Worker 后端（计划中）
-
-后端代码已编写完成（`cloudflare-worker/`），基于 Hono 框架，包含以下路由模块：
-
-```
-cloudflare-worker/src/routes/
-├── user.ts           # 用户认证（currentUser / login）
-├── dashboard.ts      # 效能看板数据
-├── monitor.ts        # 监控数据
-├── geographic.ts     # 地理分布数据
-├── list.ts           # 列表搜索
-├── table.ts          # 表格 CRUD
-├── profile.ts        # 个人详情
-├── notices.ts        # 通知消息
-├── settings.ts       # 个人设置
-└── errors.ts         # 错误模拟
-```
-
-当前通过 `mock/` 目录提供本地 Mock 数据，Worker 部署步骤待补充。部署后将 `src/app.tsx` 中的 `baseURL` 指向 Worker 地址即可切换。
 
 ---
 

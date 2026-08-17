@@ -16,6 +16,7 @@ interface CreateFormProps {
 }
 
 const CreateForm: FC<CreateFormProps> = (props) => {
+  // reload: 父组件 (table-list) 的 ProTable 刷新函数, 创建成功后调用
   const { reload } = props;
 
   const [messageApi, contextHolder] = message.useMessage();
@@ -26,6 +27,11 @@ const CreateForm: FC<CreateFormProps> = (props) => {
    * */
   const intl = useIntl();
 
+  // useMutation: 创建操作的服务端状态
+  // - mutateAsync: 返回 Promise 的触发函数 (ModalForm onFinish 里 await)
+  // - isPending: 提交中 → 确定按钮 loading, 防止重复提交
+  // - onSuccess: 提示 → 失效列表缓存 → 刷新表格
+  //   ★ 缓存失效是 react-query 的核心价值: invalidateQueries 让列表查询自动重新拉取
   const { mutateAsync: run, isPending: loading } = useMutation({
     mutationFn: addRule,
     onSuccess: () => {

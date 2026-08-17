@@ -61,11 +61,13 @@ const PageTemplate: React.FC<PageTemplateProps> = ({
   header,
   children,
 }) => {
+  // 组合: PageContainer(页面壳) + ResultCard(四态展示)
+  // 调用方只需传数据状态, 不用自己写 if(loading)/if(error)/if(empty) 判断
   return (
     <PageContainer
       title={pageTitle}
       content={pageDescription}
-      extra={header}
+      extra={header} // 页面头部操作区 (如"新建"按钮)
     >
       <ResultCard
         loading={loading}

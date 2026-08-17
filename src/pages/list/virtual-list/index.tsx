@@ -82,6 +82,9 @@ const VirtualListDemo: React.FC = () => {
   const data = useMemo(() => generateData(dataSize), [dataSize]);
 
   // 测量渲染耗时
+  // ★ 注意 (实测发现的坑): 双 rAF 测法在 useEffect 里记录起点,
+  //   useEffect 在绘制后才执行 → 测的是"两帧间隔"而非纯渲染耗时
+  //   卡顿时该数字会被拉大, 两种模式对比参考价值有限
   const renderStartRef = useRef(0);
   useEffect(() => {
     renderStartRef.current = performance.now();
@@ -94,14 +97,14 @@ const VirtualListDemo: React.FC = () => {
     return () => cancelAnimationFrame(rafId);
   }, [dataSize, virtual]);
 
-  // FPS 监控
+  // FPS 监控: 持续采样, 每 500ms 更新一次显示 (滚动中才有差异, 静止都是 60)
   useEffect(() => {
     const stop = createFPSCounter(setFps, 500);
     fpsStopRef.current = stop;
-    return stop;
+    return stop; // 组件卸载时停止 rAF
   }, []);
 
-  // 内存监控
+  // 内存监控: 每秒采样一次 JS 堆内存 (近似值, 仅供演示参考)
   useEffect(() => {
     const intervalId = setInterval(() => {
       setMemory(getMemoryUsage());

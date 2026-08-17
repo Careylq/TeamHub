@@ -46,10 +46,15 @@ export function useAsyncData<T>(
   const [error, setError] = useState<Error | null>(null);
 
   // 追踪组件是否已卸载,防止内存泄漏
+  // 场景: 请求还没返回, 用户就切走了页面 → 组件卸载 → setState 在卸载后调用
+  //   React 18+ 会警告 (不再崩溃), 但仍是内存/状态泄漏隐患
   const mountedRef = useRef(true);
   // 追踪请求序列号,防止旧请求覆盖新请求结果
+  // 场景: 连续调用 refresh 两次 → 第一次的慢请求后返回, 会覆盖第二次的结果
+  //   解法: 每次 execute 递增 requestId, 返回时若发现不是最新一次, 直接丢弃
   const requestIdRef = useRef(0);
 
+  // 挂载/卸载生命周期标记 (仅设置标志位, 不触发渲染)
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -58,18 +63,21 @@ export function useAsyncData<T>(
   }, []);
 
   const execute = useCallback(async () => {
+    // 本次请求的"身份证号" — 之后用它判断结果是否过期
     const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
 
     let lastError: Error | null = null;
 
+    // 重试循环: retryCount=0 时只执行一次
     for (let attempt = 0; attempt <= retryCount; attempt++) {
       try {
         const result = await fetchFn();
 
-        // 防止旧请求结果覆盖新请求
+        // ★ 竞态防护 1: 请求序列号变了 → 说明有更新的请求发出 → 丢弃本次结果
         if (requestId !== requestIdRef.current) return;
+        // ★ 竞态防护 2: 组件已卸载 → 不再 setState
         if (!mountedRef.current) return;
 
         setData(result);
@@ -78,19 +86,20 @@ export function useAsyncData<T>(
       } catch (err) {
         lastError = err instanceof Error ? err : new Error(String(err));
 
-        // 最后一次尝试不等待
+        // 最后一次尝试不等待 (重试间隙用 setTimeout, 非指数退避 — 简单场景够用)
         if (attempt < retryCount) {
           await new Promise((resolve) => setTimeout(resolve, retryDelay));
         }
       }
     }
 
-    // 所有重试都失败
+    // 所有重试都失败 — 同样要过竞态检查
     if (requestId !== requestIdRef.current) return;
     if (!mountedRef.current) return;
 
     setError(lastError);
     setLoading(false);
+    // 依赖数组: fetchFn 引用变化时 (父组件传新函数) 重新创建 execute
   }, [fetchFn, retryCount, retryDelay]);
 
   useEffect(() => {

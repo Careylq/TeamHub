@@ -119,21 +119,29 @@ const Descriptions2: DescriptionsProps['items'] = [
 const Basic: FC = () => {
   // useAsyncData: 一次性获取 profile 数据, 无需 react-query 的缓存/重取特性
   // (react-query 适合需要缓存失效/乐观更新的复杂服务端状态, 这里用轻量 hook 更合适)
+  //
+  // ★ 改造叙事 (面试要点): 原代码用 react-query 只做"一次性加载",
+  //   完全没用它的缓存/失效/重取能力 → 属于"大材小用"
+  //   换成自研 useAsyncData (四态 + 防竞态 + refresh) → 更轻, 职责更清晰
+  //   react-query 保留在表格/表单场景 (需要缓存失效和乐观更新)
   const { data, loading, error, refresh } = useAsyncData(async () => {
     const res = await queryBasicProfile();
     return res.data;
   });
+  // data 可能是 null (加载中/失败) → 解构时给默认值, 避免渲染期报错
   const { basicGoods, basicProgress } = data || {
     basicGoods: [],
     basicProgress: [],
   };
   return (
+    // PageTemplate: 标准页面壳 (PageContainer + ResultCard 四态)
+    // loading/error/empty 由模板统一处理, 页面只关注数据展示
     <PageTemplate
       pageTitle="基础详情页"
       pageDescription="展示订单退款申请、用户信息、退货商品与退货进度"
       loading={loading}
       error={error}
-      onRetry={refresh}
+      onRetry={refresh} // 错误时"重试"按钮 → 重新拉数据
       isEmpty={!data}
       emptyText="暂无详情数据"
     >

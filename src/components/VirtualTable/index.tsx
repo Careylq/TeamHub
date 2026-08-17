@@ -29,7 +29,9 @@ import React from 'react';
 // ============================================================
 
 interface RowRendererProps {
+  /** 行索引 — react-window 滚动时动态计算, 决定渲染哪一行 */
   index: number;
+  /** 行样式 — react-window 注入, 含 transform 定位 (absolute 定位到对应滚动位置) */
   style: React.CSSProperties;
   rows: Record<string, unknown>[];
   columns: ColumnsType<any>;
@@ -43,13 +45,15 @@ function RowRendererInner({
   columns,
   rowKey,
 }: RowRendererProps) {
+  // 从全量数据里取当前行 (数据始终在内存, 只是 DOM 只渲染可视区)
   const row = rows[index];
+  // 行 key: 优先用业务主键, 没有则退回索引 (React 列表 diff 用)
   const keyValue = String(row[rowKey] ?? index);
 
   return (
     <div
       style={{
-        ...style,
+        ...style, // ★ react-window 注入的定位样式 (绝对定位 + transform)
         display: 'flex',
         alignItems: 'center',
         borderBottom: '1px solid #f0f0f0',
@@ -58,8 +62,10 @@ function RowRendererInner({
       }}
       key={keyValue}
     >
+      {/* 每行遍历列定义, 渲染单元格 — 相当于把 antd Table 的行拆成手动 flex 布局 */}
       {columns.map((col) => {
         const dataIndex = (col as { dataIndex?: string }).dataIndex;
+        // 取单元格值并转字符串 (col.render 通常接收字符串)
         const value = dataIndex ? String(row[dataIndex] ?? '') : '';
         const width = (col as { width?: number }).width ?? 150;
         const render = col.render;
@@ -72,11 +78,12 @@ function RowRendererInner({
               minWidth: width,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
+              whiteSpace: 'nowrap', // 超出省略号
               paddingRight: 16,
-              flexShrink: 0,
+              flexShrink: 0, // 列宽固定, 不随容器收缩
             }}
           >
+            {/* 支持自定义渲染 (如 Tag/进度条), 透传行数据 */}
             {render
               ? (render(value, row as any, index) as React.ReactNode)
               : value}
@@ -142,12 +149,12 @@ function VirtualTable<T extends Record<string, unknown>>({
   return (
     <List
       style={{ border: '1px solid #f0f0f0', borderRadius: 8 }}
-      rowCount={data.length}
-      rowHeight={rowHeight}
-      overscanCount={5}
-      defaultHeight={visibleHeight}
-      rowComponent={RowRenderer as any}
-      rowProps={rowProps}
+      rowCount={data.length} // 总行数 (10,000) — react-window 据此撑开滚动条高度
+      rowHeight={rowHeight} // 固定行高 48px — 固定行高是 O(1) 定位的关键
+      overscanCount={5} // 缓冲区: 可视区上下各多渲染 5 行, 防止快速滚动白屏
+      defaultHeight={visibleHeight} // 容器高度 600px → 可视区约 12-15 行
+      rowComponent={RowRenderer as any} // v2 API: 行渲染组件 (替代 v1 的 children 函数)
+      rowProps={rowProps} // v2 API: 传给 rowComponent 的额外 props (替代 v1 的 itemData)
     />
   );
 }

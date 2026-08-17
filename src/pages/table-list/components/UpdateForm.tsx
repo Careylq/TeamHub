@@ -32,10 +32,13 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
   const intl = useIntl();
   const queryClient = useQueryClient();
 
+  // 弹窗开关 — ★ 注意: 这里仍用 useState (未接入 useFormModal)
+  // 因为 trigger 模式 (点击按钮打开) 的状态归属在组件内部
   const [open, setOpen] = useState(false);
 
   const [messageApi, contextHolder] = message.useMessage();
 
+  // useMutation: 更新操作 (与 CreateForm 同理: 提示 → 失效缓存 → 回调)
   const { mutateAsync: run } = useMutation({
     mutationFn: updateRule,
     onSuccess: () => {

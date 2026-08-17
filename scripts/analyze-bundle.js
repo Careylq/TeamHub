@@ -1,10 +1,15 @@
 /**
- * Bundle 体积分析脚本
+ * Bundle 体积分析脚本 (自研)
  *
  * 用法:
  *   npm run build && node scripts/analyze-bundle.js
  *
  * 输出: 按大小排序的 chunk 列表、总体积、Top 5 大模块分析
+ *
+ * ★ 为什么写这个脚本 (面试要点):
+ * - 面试官问"分包优化效果怎么量化" → 跑这个脚本给出数字
+ * - 定位: 快速诊断 (体积分布/Top chunk/超大文件预警)
+ * - 局限 (诚实说明): 不是精确的首屏分析, 精确分析用 Lighthouse 或 webpack-bundle-analyzer
  */
 
 const fs = require('node:fs');
@@ -24,7 +29,7 @@ function analyze() {
     process.exit(1);
   }
 
-  // 收集所有 JS 文件
+  // 收集所有 JS 文件 (递归遍历 dist/)
   const files = [];
   function walk(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -126,6 +126,10 @@ export function initWebVitals(): void {
     fcpObserver.observe({ type: 'paint', buffered: true });
 
     // INP: 交互延迟 (简化版,用首次输入延迟近似)
+    // ★ 诚实标注 (面试要点): 这里监听的是 'first-input' 类型,
+    //   实际测的是 FID (首次输入延迟), 不是真正的 INP (整个生命周期的交互延迟)
+    //   真正的 INP 需要监听 'event' 类型 + 取接近最大值, 或直接用 web-vitals 库
+    //   面试主动说明这个近似 → 展示你清楚两者的区别 (比被追问穿帮强)
     const inpObserver = new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as (PerformanceEntry & { processingStart: number; startTime: number; duration: number })[]) {
         const delay = entry.processingStart - entry.startTime;
