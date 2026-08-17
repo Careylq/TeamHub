@@ -9,7 +9,7 @@ import React from 'react';
 // Initialize dayjs plugins globally
 dayjs.extend(relativeTime);
 
-import { AvatarDropdown, DocLink, ErrorBoundary, Footer, LangDropdown, OfflineBanner } from '@/components';
+import { AvatarDropdown, ErrorBoundary, Footer, LangDropdown, OfflineBanner } from '@/components';
 import { currentUser as queryCurrentUser } from '@/services/ant-design-pro/api';
 import { auth } from '@/utils/auth';
 import { initWebVitals } from '@/utils/performance';
@@ -107,7 +107,6 @@ export const layout: RunTimeLayoutConfig = ({
       const localeEnabled =
         (initialState?.settings as { locale?: boolean })?.locale !== false;
       return [
-        <DocLink key="doc" />,
         localeEnabled && <LangDropdown key="lang" />,
       ].filter(Boolean);
     },
