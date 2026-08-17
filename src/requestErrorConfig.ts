@@ -31,7 +31,6 @@ interface ResponseStructure {
  * - 错误展示: BizError 按 showType 分级展示 (message / notification / redirect)
  * - 网络/HTTP 错误: 统一提示
  * - Token 注入: 从 localStorage 读取 token 自动附加到请求头
- * - 请求重试: 由 withInfra() 包装器提供 (见 src/utils/requestWithInfra.ts)
  */
 export const errorConfig: RequestConfig = {
   // 错误处理： umi@3 的错误处理方案。

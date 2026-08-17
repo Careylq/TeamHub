@@ -26,7 +26,6 @@ import { Footer } from '@/components';
 import { login } from '@/services/ant-design-pro/api';
 import { getFakeCaptcha } from '@/services/ant-design-pro/login';
 import { auth } from '@/utils/auth';
-import { invalidateCache } from '@/utils/requestWithInfra';
 import Settings from '../../../../config/defaultSettings';
 
 const useStyles = createStyles(({ token }) => {
@@ -162,8 +161,7 @@ const Login: React.FC = () => {
           defaultMessage: '登录成功！',
         });
         message.success(defaultLoginSuccessMessage);
-        // 登录成功后: 1) 失效用户缓存确保拿到最新数据 2) 存储 token
-        invalidateCache('currentUser');
+        // 登录成功后存储 token
         auth.setToken(`team_pulse_token_admin`);
         await fetchUserInfo();
         const urlParams = new URL(window.location.href).searchParams;

@@ -12,7 +12,6 @@ dayjs.extend(relativeTime);
 
 import { AvatarDropdown, DocLink, ErrorBoundary, Footer, LangDropdown, OfflineBanner, VersionDropdown } from '@/components';
 import { currentUser as queryCurrentUser } from '@/services/ant-design-pro/api';
-import { withInfra } from '@/utils/requestWithInfra';
 import { auth } from '@/utils/auth';
 import { initWebVitals } from '@/utils/performance';
 import defaultSettings from '../config/defaultSettings';
@@ -33,17 +32,9 @@ export async function getInitialState(): Promise<{
 }> {
   const fetchUserInfo = async () => {
     try {
-      // 使用请求基础设施: 缓存30s + 请求去重
-      const msg = await withInfra(
-        () =>
-          queryCurrentUser({
-            skipErrorHandler: true,
-          }),
-        {
-          cacheKey: 'currentUser',
-          cacheTTL: 30_000, // 30s 内重复请求直接返回缓存
-        },
-      );
+      const msg = await queryCurrentUser({
+        skipErrorHandler: true,
+      });
       // 模拟 token 存储 (生产环境由后端返回)
       if (msg.data) {
         auth.setToken(`team_pulse_token_${msg.data.access ?? 'guest'}`);

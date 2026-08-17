@@ -20,7 +20,7 @@ export default [
     path: '/admin',
     name: '管理页',
     icon: 'crown',
-    access: 'canAdmin',
+    access: 'canViewAdminPanel',
     routes: [
       {
         path: '/admin',

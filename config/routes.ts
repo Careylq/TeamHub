@@ -53,7 +53,7 @@ export default [
     path: '/admin',
     name: 'admin',
     icon: 'crown',
-    access: 'canAdmin',
+    access: 'canViewAdminPanel',
     routes: [
       {
         path: '/admin',
