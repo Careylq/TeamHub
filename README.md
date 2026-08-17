@@ -23,16 +23,14 @@
 
 | 角色 | 可见菜单 | 核心权限 |
 |------|---------|---------|
-| **Admin**（管理员） | 22 项（全量） | 管理面板 + 效能看板 + 团队管理 + 删除 + 导出 |
-| **Lead**（Team Lead） | 16 项 | 效能看板 + 任务管理 + 审批 + 导出（不可删除/管理） |
-| **Member**（普通成员） | 10 项 | 个人工作台 + AI 助手 + 个人设置 |
+| **Admin**（管理员） | 25 项（全量） | 管理面板 + 效能看板 + 团队管理 + 删除 + 导出 |
+| **Lead**（Team Lead） | 24 项 | 效能看板 + 任务管理 + 审批 + 导出（不可删除/管理） |
+| **Member**（普通成员） | 13 项 | 个人工作台 + AI 助手 + 个人设置 |
 
 - **10 个语义化权限函数**：`canManageTeam` / `canDelete` / `canApprove` / `canExport` …，策略模式组合角色判断，新增角色只需加一行
 - **路由级控制**：`config/routes.ts` 中 `access` 字段驱动，ProLayout 运行时自动过滤菜单
 - **按钮级控制**：自研 `<AccessControl>` 组件，有权限渲染 children，无权限渲染 fallback（禁用按钮），5 个控制点
 - **一键演示**：Admin 页面可实时切换三角色，菜单和按钮即时变化
-
-> 📖 详细话术见 [docs/interview-prep.md](./docs/interview-prep.md#改造点-1rbac-权限体系)
 
 ### 2. 通用组件与 Hooks 封装
 
@@ -46,7 +44,6 @@ TypeScript 泛型保证类型安全，样板代码减少 **~30%**：
 | `ResultCard` | 组件 | 四态统一展示（Skeleton / Error+重试 / Empty / 正常） | 4+ 页面 |
 | `PageTemplate` | 组件 | 标准页面壳（PageContainer + ResultCard），开箱即用 | 多个页面 |
 
-> 📖 详细话术见 [docs/interview-prep.md](./docs/interview-prep.md#改造点-2组件与-hooks-封装)
 
 ### 3. 渲染性能优化
 
@@ -77,7 +74,6 @@ TypeScript 泛型保证类型安全，样板代码减少 **~30%**：
 
 配套 FPS 实时监控 + 性能对比演示页，一键切换普通/虚拟模式，支持 50K 数据流畅滚动。
 
-> 📖 详细话术见 [docs/interview-prep.md](./docs/interview-prep.md#改造点-5长列表虚拟滚动)
 
 ---
 
@@ -99,9 +95,9 @@ npm start
 
 | 角色 | 用户名 | 密码 | 可见菜单 |
 |------|--------|------|---------|
-| 管理员 | `admin` | `ant.design` | 22 项（全量） |
-| Team Lead | `lead` | `ant.design` | 16 项 |
-| 普通成员 | `member` | `ant.design` | 10 项 |
+| 管理员 | `admin` | `ant.design` | 25 项（全量） |
+| Team Lead | `lead` | `ant.design` | 24 项 |
+| 普通成员 | `member` | `ant.design` | 13 项 |
 
 > 💡 登录后进入「管理面板」可一键切换角色，实时观察菜单和按钮权限变化。
 
@@ -157,9 +153,6 @@ TeamHub/
 │   └── locales/                   # 国际化（8 种语言）
 ├── mock/                          # Mock 数据（Express 风格）
 ├── cloudflare-worker/             # Cloudflare Worker 后端（计划中，基于 Hono）
-├── docs/                          # 项目文档
-│   ├── interview-prep.md          #   面试准备（STAR 话术 + 追问答案）
-│   └── project-assessment.md      #   项目评估报告
 ├── scripts/                       # 工具脚本
 │   ├── analyze-bundle.js          #   Bundle 体积分析
 │   ├── simple.js                  #   精简版切换（不可逆）
@@ -212,15 +205,6 @@ cloudflare-worker/src/routes/
 ```
 
 当前通过 `mock/` 目录提供本地 Mock 数据，Worker 部署步骤待补充。部署后将 `src/app.tsx` 中的 `baseURL` 指向 Worker 地址即可切换。
-
----
-
-## 📖 面试准备
-
-本项目配套了完整的面试准备文档：
-
-- **[docs/interview-prep.md](./docs/interview-prep.md)** — 6 个改造点的 STAR 口述话术 + 30+ 面试官追问答案 + 量化指标实测步骤
-- **[docs/project-assessment.md](./docs/project-assessment.md)** — 项目完整评估报告（优势/短板/改进建议/简历策略）
 
 ---
 
