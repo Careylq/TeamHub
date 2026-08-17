@@ -149,7 +149,7 @@ TeamHub/
 │   │   └── fpsMonitor.ts          #   虚拟滚动 FPS 实时监控
 │   ├── services/                  # API 服务层
 │   │   └── ant-design-pro/        #   OpenAPI 自动生成（勿手动修改）
-│   └── locales/                   # 国际化（8 种语言）
+│   └── locales/                   # 国际化（中文）
 ├── mock/                          # Mock 数据（Express 风格）
 ├── scripts/                       # 工具脚本
 │   └── analyze-bundle.js          #   Bundle 体积分析
