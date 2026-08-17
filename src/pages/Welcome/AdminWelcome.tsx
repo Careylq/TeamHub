@@ -102,7 +102,7 @@ const AdminWelcome: React.FC = () => {
         <StatisticCard
           statistic={{
             title: '可访问功能模块',
-            value: 22,
+            value: 13,
             suffix: '个',
             icon: <ThunderboltOutlined style={{ color: '#1677ff' }} />,
           }}

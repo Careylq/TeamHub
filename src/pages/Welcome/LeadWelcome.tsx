@@ -110,7 +110,7 @@ const LeadWelcome: React.FC = () => {
         <StatisticCard
           statistic={{
             title: '可访问功能模块',
-            value: 16,
+            value: 11,
             suffix: '个',
             icon: <ThunderboltOutlined style={{ color: '#1677ff' }} />,
           }}

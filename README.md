@@ -134,15 +134,15 @@ TeamHub/
 │   │   ├── ErrorBoundary/         #   错误边界（含离线感知）
 │   │   └── ...                    #   Footer / HeaderDropdown / OfflineBanner …
 │   ├── pages/                     # 页面（按功能域划分）
-│   │   ├── Welcome.tsx            #   欢迎页（Markdown 文档渲染 + 暗色模式）
+│   │   ├── Welcome.tsx            #   欢迎页（三角色差异化欢迎 + 暗色模式）
 │   │   ├── Admin.tsx              #   ✨ RBAC 权限演示面板（角色切换 + 权限矩阵）
-│   │   ├── dashboard/             #   效能看板（分析 / 监控 / 工作台）
-│   │   ├── form/                  #   表单页（基础 / 分步 / 高级）
-│   │   ├── list/                  #   列表页（搜索 / 表格 / 虚拟滚动 / 卡片）
-│   │   ├── profile/               #   详情页（基础 / 高级）
-│   │   ├── table-list/            #   CRUD 示例（权限控制演示）
-│   │   ├── account/               #   个人中心 / 设置
-│   │   └── chatbot/               #   AI 助手（Ant Design X）
+│   │   ├── dashboard/analysis/    #   效能看板（memo 图表）
+│   │   ├── list/virtual-list/     #   ✨ 虚拟滚动演示页（FPS/内存监控）
+│   │   ├── table-list/            #   CRUD 示例（按钮级权限 + useFormModal）
+│   │   ├── profile/               #   详情页（useAsyncData + PageTemplate）
+│   │   ├── chatbot/               #   AI 助手（Ant Design X + SSE 流式）
+│   │   ├── result/ + exception/   #   系统反馈页（成功/失败/403/404/500）
+│   │   └── user/                  #   登录 / 注册
 │   ├── utils/                     # 工具模块
 │   │   ├── auth.ts                #   Token 管理
 │   │   ├── performance.ts         #   Web Vitals 性能监控

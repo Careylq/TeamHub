@@ -105,7 +105,7 @@ const MemberWelcome: React.FC = () => {
         <StatisticCard
           statistic={{
             title: '可访问功能模块',
-            value: 10,
+            value: 6,
             suffix: '个',
             icon: <ThunderboltOutlined style={{ color: '#1677ff' }} />,
           }}
