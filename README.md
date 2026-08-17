@@ -23,9 +23,9 @@
 
 | 角色 | 可见菜单 | 核心权限 |
 |------|---------|---------|
-| **Admin**（管理员） | 25 项（全量） | 管理面板 + 效能看板 + 团队管理 + 删除 + 导出 |
-| **Lead**（Team Lead） | 24 项 | 效能看板 + 任务管理 + 审批 + 导出（不可删除/管理） |
-| **Member**（普通成员） | 13 项 | 个人工作台 + AI 助手 + 个人设置 |
+| **Admin**（管理员） | 13 项（全量） | 管理面板 + 效能看板 + 团队管理 + 删除 + 导出 |
+| **Lead**（Team Lead） | 11 项 | 效能看板 + 任务管理 + 审批 + 导出（不可删除/管理） |
+| **Member**（普通成员） | 6 项 | 个人工作台 + AI 助手 + 个人设置 |
 
 - **10 个语义化权限函数**：`canManageTeam` / `canDelete` / `canApprove` / `canExport` …，策略模式组合角色判断，新增角色只需加一行
 - **路由级控制**：`config/routes.ts` 中 `access` 字段驱动，ProLayout 运行时自动过滤菜单
@@ -38,11 +38,11 @@ TypeScript 泛型保证类型安全，样板代码减少 **~30%**：
 
 | 封装 | 类型 | 功能 | 复用 |
 |------|------|------|------|
-| `useAsyncData<T>` | Hook | 异步四态管理（data/loading/error/refresh），`useRef` 防竞态 | 5+ 页面 |
-| `usePermission` | Hook | 权限判断封装，`is('canDelete')` 一行调用 | 3+ 组件 |
-| `useFormModal<T>` | Hook | `useReducer` 状态机，保证弹窗状态原子更新 | 表单页面 |
-| `ResultCard` | 组件 | 四态统一展示（Skeleton / Error+重试 / Empty / 正常） | 4+ 页面 |
-| `PageTemplate` | 组件 | 标准页面壳（PageContainer + ResultCard），开箱即用 | 多个页面 |
+| `useAsyncData<T>` | Hook | 异步四态管理（data/loading/error/refresh），`useRef` 防竞态 | profile 2 页面 |
+| `usePermission` | Hook | 权限判断封装，`is('canDelete')` 一行调用 | table-list |
+| `useFormModal<T>` | Hook | `useReducer` 状态机，保证弹窗状态原子更新 | table-list 详情弹窗 |
+| `ResultCard` | 组件 | 四态统一展示（Skeleton / Error+重试 / Empty / 正常） | 经 PageTemplate |
+| `PageTemplate` | 组件 | 标准页面壳（PageContainer + ResultCard），开箱即用 | profile/basic |
 
 
 ### 3. 渲染性能优化
@@ -94,9 +94,9 @@ npm start
 
 | 角色 | 用户名 | 密码 | 可见菜单 |
 |------|--------|------|---------|
-| 管理员 | `admin` | `ant.design` | 25 项（全量） |
-| Team Lead | `lead` | `ant.design` | 24 项 |
-| 普通成员 | `member` | `ant.design` | 13 项 |
+| 管理员 | `admin` | `ant.design` | 13 项（全量） |
+| Team Lead | `lead` | `ant.design` | 11 项 |
+| 普通成员 | `member` | `ant.design` | 6 项 |
 
 > 💡 登录后进入「管理面板」可一键切换角色，实时观察菜单和按钮权限变化。
 
