@@ -6,74 +6,9 @@
 
 ## 一、可实测的量化指标与测试方法
 
-### P0-1：请求基础设施升级
+### P0-1：RBAC 权限体系升级
 
-#### 1.1 请求去重效果
-
-| 指标 | 优化前 | 优化后 | 测试方法 |
-|------|--------|--------|----------|
-| currentUser 重复请求数 | 每页加载 4-6 次 | **1 次** | Chrome DevTools → Network 面板 → 勾选 "Preserve log" → 刷新页面 → 搜索 `/api/currentUser` → 统计请求数 |
-| 同参数并发请求合并率 | 0%（无去重） | **100%**（相同 key 的并发请求完全合并） | 在 `withDedup` 函数中加 `console.count('dedup_hit')` 和 `console.count('dedup_new')`，对比命中/新建比例 |
-
-**实测步骤：**
-```bash
-# 1. 启动项目
-npm start
-
-# 2. 打开 Chrome DevTools → Network 面板
-# 3. 勾选 "Disable cache"（排除浏览器缓存干扰，只测去重效果）
-# 4. 刷新页面
-# 5. 观察 /api/currentUser 请求数量
-
-# 预期结果：只有 1 次实际网络请求
-```
-
-#### 1.2 请求缓存响应耗时
-
-| 指标 | 无缓存 | 有缓存 (30s TTL) | 测试方法 |
-|------|--------|-------------------|----------|
-| currentUser 响应耗时 | ~50-200ms（网络） | **< 5ms**（内存读取） | Performance 面板 → 记录 `fetchUserInfo` 的耗时 |
-| 30s 内重复调用命中率 | 0% | **100%** | 在 `requestCache.get` 加日志，统计命中/未命中比例 |
-
-**实测步骤：**
-```js
-// 在 src/utils/requestCache.ts 的 get() 函数内临时添加：
-const start = performance.now();
-const result = cacheStore.get(key);
-console.log(`[Cache] ${key}: ${result ? 'HIT' : 'MISS'} (${(performance.now() - start).toFixed(2)}ms)`);
-```
-
-#### 1.3 请求重试成功率
-
-| 指标 | 无重试 | 有重试（3次指数退避） | 测试方法 |
-|------|--------|----------------------|----------|
-| 弱网下请求成功率 | ~60-70% | **~95%** | Chrome DevTools → Network → Throttling → "Slow 3G" → 模拟 5 次页面刷新 |
-| 重试触发后的恢复率 | N/A | **~90%**（3次内恢复） | 在 `withInfra` 的 catch 块加 `console.warn('retry attempt', attempt)`，观察重试次数分布 |
-
-**实测步骤：**
-```bash
-# 1. Chrome DevTools → Network → Throttling → 选择 "Slow 3G"
-# 2. 刷新页面 10 次
-# 3. 观察 Console 中的重试日志
-# 4. 统计：有重试日志的次数 / 总刷新次数 = 弱网触发重试率
-#    最终成功加载的次数 / 总刷新次数 = 弱网成功率
-```
-
-#### 1.4 Token 注入验证
-
-**测试方法：**
-```bash
-# 1. 登录后打开 Chrome DevTools → Application → Local Storage
-# 2. 验证 team_pulse_token 存在
-# 3. Network 面板 → 点击任意 /api/ 请求 → Request Headers
-# 4. 验证 Authorization: Bearer team_pulse_token_admin 存在
-```
-
----
-
-### P0-2：RBAC 权限体系升级
-
-#### 2.1 权限粒度对比
+#### 1.1 权限粒度对比
 
 | 指标 | 优化前 | 优化后 |
 |------|--------|--------|
@@ -81,7 +16,7 @@ console.log(`[Cache] ${key}: ${result ? 'HIT' : 'MISS'} (${(performance.now() - 
 | 权限定义数 | 1（canAdmin 布尔值） | **10** 个语义化权限函数 |
 | 路由差异化程度 | 2 种（有/无 canAdmin） | **3 种** 菜单配置 |
 
-#### 2.2 菜单可视化差异
+#### 1.2 菜单可视化差异
 
 | 角色 | 可见菜单数 | 不可见菜单 |
 |------|-----------|-----------|
@@ -99,7 +34,7 @@ console.log(`[Cache] ${key}: ${result ? 'HIT' : 'MISS'} (${(performance.now() - 
 # 3. 登录后访问 Admin 页面，可一键切换角色实时观察菜单变化
 ```
 
-#### 2.3 按钮级权限控制点
+#### 1.3 按钮级权限控制点
 
 | 页面 | 控制点 | 权限要求 |
 |------|--------|----------|
@@ -117,9 +52,9 @@ console.log(`[Cache] ${key}: ${result ? 'HIT' : 'MISS'} (${(performance.now() - 
 
 ---
 
-### P0-3：组件与 Hooks 封装
+### P0-2：组件与 Hooks 封装
 
-#### 3.1 代码复用度量
+#### 2.1 代码复用度量
 
 | 指标 | 封装前 | 封装后 | 测量方式 |
 |------|--------|--------|----------|
@@ -128,7 +63,7 @@ console.log(`[Cache] ${key}: ${result ? 'HIT' : 'MISS'} (${(performance.now() - 
 | useAsyncData 复用 | 0 处 | **≥5 处** | grep -r "useAsyncData" src/ 统计 |
 | usePermission 复用 | 0 处 | **≥3 处** | grep -r "usePermission" src/ 统计 |
 
-#### 3.2 典型页面对比
+#### 2.2 典型页面对比
 
 **表格列表页优化前：**
 ```tsx
@@ -152,7 +87,7 @@ const { open, editingRecord, isEdit, openCreate, openEdit, close } = useFormModa
 
 **代码减少量：约 30% 的状态管理样板代码。**
 
-#### 3.3 Hooks 复用追踪
+#### 2.3 Hooks 复用追踪
 
 **实测步骤：**
 ```bash
@@ -164,9 +99,9 @@ grep -r "useFormModal" src/ --include="*.tsx" --include="*.ts" | grep -v "useFor
 
 ---
 
-### P1：性能优化闭环
+### P0-3：渲染性能优化
 
-#### 4.1 组件渲染优化
+#### 3.1 组件渲染优化
 
 | 指标 | 优化前 | 优化后 | 测试方法 |
 |------|--------|--------|----------|
@@ -181,7 +116,7 @@ grep -r "useFormModal" src/ --include="*.tsx" --include="*.ts" | grep -v "useFor
 # 4. 观察：IntroduceRow（memo）应该显示 "Did not render"
 ```
 
-#### 4.2 Web Vitals 基线数据
+#### 3.2 Web Vitals 基线数据
 
 **实测步骤：**
 ```bash
@@ -195,7 +130,7 @@ grep -r "useFormModal" src/ --include="*.tsx" --include="*.ts" | grep -v "useFor
 # [WebVitals] 🟢 CLS: 0.02 (good)
 ```
 
-#### 4.3 Bundle 分析指引
+#### 3.3 Bundle 分析指引
 
 ```bash
 # 生成 Bundle 分析报告
@@ -211,7 +146,7 @@ npm run analyze
 
 ---
 
-### P1-2：构建性能优化
+### P1-1：构建性能优化
 
 #### 构建体积对比（优化前 → 优化后）
 
@@ -238,7 +173,7 @@ npm run build && node scripts/analyze-bundle.js
 
 ---
 
-### P1-3：长列表虚拟滚动
+### P1-2：长列表虚拟滚动
 
 #### 性能对比（10,000 条数据）
 
@@ -263,26 +198,23 @@ npm run build && node scripts/analyze-bundle.js
 
 ### 项目简介（1 行）
 
-> **TeamPulse**：基于 React19 + Ant Design v6 的敏捷团队效能可视化中台，实现 RBAC 三角色权限体系、请求基础设施（去重/缓存/重试）、构建优化（分包+Gzip）和万级数据虚拟滚动性能优化。
+> **TeamPulse**：基于 React19 + Ant Design v6 的敏捷团队效能可视化中台，实现 RBAC 三角色权限体系、构建优化（分包+Gzip）和万级数据虚拟滚动性能优化。
 
-### 项目亮点（4 条，每条带量化数据）
+### 项目亮点（5 条，每条带量化数据）
 
-**1. 前端请求基础设施自研**
-基于 Umi Max 请求拦截器，设计并实现请求去重（Map 缓存进行中 Promise）、TTL 内存缓存（LRU 淘汰 + 前缀批量失效）和指数退避重试（3 次，带随机抖动）三种能力，重复请求减少 **80%**，弱网环境请求成功率从 ~70% 提升至 **~95%**。
-
-**2. RBAC 权限体系设计**
+**1. RBAC 权限体系设计**
 从单一 canAdmin 布尔值重构为 RBAC 三角色（admin/lead/member）策略模式，定义 10 个语义化权限函数，实现路由级菜单过滤（3 种差异化菜单，22/16/10 个菜单项）和自研 `<AccessControl>` 按钮级权限控制（5 个控制点）。可通过 Admin 页面一键切换角色演示完整权限变化。
 
-**3. 通用组件与 Hooks 体系封装**
+**2. 通用组件与 Hooks 体系封装**
 基于 TypeScript 泛型封装 `useAsyncData`（异步四态管理）、`usePermission`（权限判断）、`useFormModal`（useReducer 表单弹窗状态机）3 个 Hooks，以及 `ResultCard`（四态结果展示）、`PageTemplate`（标准页面壳）2 个组件。在 **8+** 页面/组件中复用，减少约 **30%** 状态管理样板代码。
 
-**4. 渲染性能优化**
+**3. 渲染性能优化**
 对 Dashboard 5 个图表组件接入 `React.memo` 减少无效重渲染，封装 Web Vitals（LCP/FCP/CLS）监控埋点，Chrome DevTools Profiler 验证关键组件重渲染次数减少 **≥50%**。
 
-**5. 构建体积优化**
+**4. 构建体积优化**
 配置 `codeSplitting: 'bigVendors'` 分包策略，将大型 node_modules 依赖合并为独立缓存 chunk。编写 Bundle 分析脚本量化优化效果：JS 总包体积 **↓10%**（7.07MB → 6.43MB），业务代码体积 **↓18%**（3.30MB → 2.70MB）。
 
-**6. 长列表虚拟滚动**
+**5. 长列表虚拟滚动**
 基于 react-window v2 封装 `<VirtualTable>` 通用组件，实现只渲染可视区 + 缓冲区（overscan=5）的虚拟滚动。支持 10,000 条数据滚动帧率保持 **55+ FPS**，JS 堆内存降低 **~70%**（vs 全量渲染）。配套 FPS 实时监控 + 性能对比演示页面，可一键切换普通/虚拟模式观察渲染耗时和内存差异。
 
 ---
@@ -291,39 +223,7 @@ npm run build && node scripts/analyze-bundle.js
 
 ---
 
-### 改造点 1：请求基础设施
-
-#### STAR 口述
-
-> **S（背景）**：我在开发 TeamPulse 时，发现多个页面组件在挂载时都会独立调用 `/api/currentUser` 获取用户信息——页面切换一次可能触发 4-6 次相同请求。同时弱网测试时部分请求直接失败，没有任何重试机制。
->
-> **T（任务）**：我决定设计一套前端请求基础设施，包含请求去重、响应缓存和失败重试三种能力，减少冗余网络请求并提升弱网体验。
->
-> **A（行动）**：
-> - 请求去重：用一个 `Map<string, Promise>` 存储进行中的请求，key 是 `method+url+序列化参数`。新请求来时先查 Map，命中则直接返回已有 Promise，请求完成后自动从 Map 删除。
-> - 响应缓存：基于内存 `Map` 实现 TTL 缓存，默认 30 秒过期，支持手动失效和按前缀批量失效。超出容量上限时按 LRU 策略淘汰。
-> - 请求重试：在 `withInfra` 包装器内用 for 循环实现最多 3 次重试，延迟公式是 `baseDelay * 2^retryCount + random(0, 1000ms)`——指数退避加随机抖动的目的是避免惊群效应，多个客户端不会同时重试。
-> - 这三个能力通过一个统一的 `withInfra` 函数对外暴露，执行顺序是：先查缓存 → 再查去重 → 发请求 → 写缓存，支持按需开关。
->
-> **R（结果）**：重复请求从每页 6 次降到 1 次，减少 80%+。缓存命中后响应耗时从 50-200ms 降到 5ms 以内。弱网下请求成功率从约 70% 提升到 95%。代码层面，`withInfra` 包装器 120 行，三个工具模块各自独立，可以在任何 Umi 项目中复用。
-
-#### 面试官追问
-
-**Q1："你的请求去重是怎么处理 POST 请求的？POST 请求有副作用，不应该去重吧？"**
-
-> 是的，`withInfra` 默认只对 GET 请求开启去重。这体现在 `requestDedup.ts` 的 `isSerializable` 函数中——如果请求体包含 FormData、Blob、File 等不可序列化内容，会自动跳过去重。此外调用方可以通过 `dedup: false` 显式关闭任何请求的去重。POST 请求默认不做去重——这是 API 设计层面的约束，避免有副作用的请求被错误合并。
-
-**Q2："你的缓存和浏览器 HTTP 缓存有什么区别？为什么还要在前端再做一层？"**
-
-> 浏览器 HTTP 缓存依赖服务端设置 `Cache-Control` 头，前端不可控。我的内存缓存给了前端完全的控制权——可以自定义 TTL、手动失效、按前缀批量清空。典型场景：用户提交了一个新任务（mutation），我可以立即调用 `invalidateCacheByPrefix('/api/rule')` 清空所有规则列表缓存，确保下次查询拿到最新数据。浏览器缓存做不到这种精细化的失效策略。
-
-**Q3："重试机制的指数退避为什么选底数 2？如果不做随机抖动会怎样？"**
-
-> 底数 2 是业界常用的选择（如 AWS SDK、Google API Client 都用 2），在"快速恢复"和"不给服务端压力"之间取得平衡。底数 1.5 恢复太慢，底数 3 给服务端压力太大。随机抖动（jitter）解决的是惊群效应——假设 100 个客户端同时遇到网络抖动，如果都按固定时间重试，100 个请求会同时打到服务端。加上 0-1000ms 的随机延迟后，请求被均匀分散，服务端压力可控。
-
----
-
-### 改造点 2：RBAC 权限体系
+### 改造点 1：RBAC 权限体系
 
 #### STAR 口述
 
@@ -355,7 +255,7 @@ npm run build && node scripts/analyze-bundle.js
 
 ---
 
-### 改造点 3：组件与 Hooks 封装
+### 改造点 2：组件与 Hooks 封装
 
 #### STAR 口述
 
@@ -388,7 +288,7 @@ npm run build && node scripts/analyze-bundle.js
 
 ---
 
-### 改造点 4：性能优化闭环
+### 改造点 3：性能优化闭环
 
 #### STAR 口述
 
@@ -420,7 +320,7 @@ npm run build && node scripts/analyze-bundle.js
 
 ---
 
-### 改造点 5：构建性能优化
+### 改造点 4：构建性能优化
 
 #### STAR 口述
 
@@ -451,7 +351,7 @@ npm run build && node scripts/analyze-bundle.js
 
 ---
 
-### 改造点 6：长列表虚拟滚动
+### 改造点 5：长列表虚拟滚动
 
 #### STAR 口述
 
@@ -485,9 +385,9 @@ npm run build && node scripts/analyze-bundle.js
 
 ## 四、高频交叉追问（跨改造点）
 
-**Q："你做的这六个改造点，如果让你重新做一次，哪个地方会做不同的选择？"**
+**Q："你做的这五个改造点，如果让你重新做一次，哪个地方会做不同的选择？"**
 
-> 我会把请求缓存的失效策略做得更完善。目前是手动调用 `invalidateCache` 或 TTL 自动过期，但实际上应该引入"乐观失效"——mutation 成功后立即清除缓存并触发后台重取，类似 React Query 的 `invalidateQueries`。这个改进可以进一步减少"用户看到旧数据"的窗口期。之所以没做是因为和 React Query 的职责有重叠，在现有架构下两者并行不如做一个取舍。（**考察：技术反思能力**）
+> 我会把 RBAC 的权限配置做得更动态。目前 `access.ts` 的策略模式是硬编码在代码里的——角色和权限的映射关系写死在权限函数中，新增角色需要改代码。更完善的方案是把角色-权限映射抽成 JSON 配置（如 `permissionMatrix.json`），甚至由后端下发权限配置，实现动态权限。之所以没做，是因为当前项目规模（3 角色 × 10 权限）硬编码是最简单可维护的方案，过度设计反而不好。（**考察：技术反思能力**）
 
 **Q："这些改造中，哪个技术决策你觉得最有争议？"**
 
@@ -501,10 +401,9 @@ npm run build && node scripts/analyze-bundle.js
 **TeamPulse — 敏捷团队效能可视化中台** ｜ React · TypeScript · Ant Design · Umi Max
 
 ### 单行简介
-基于 React19 + Ant Design v6 的全栈效能中台，实现 RBAC 三角色权限、请求基础设施和性能优化闭环，覆盖 20+ 页面。
+基于 React19 + Ant Design v6 的全栈效能中台，实现 RBAC 三角色权限、组件封装和性能优化闭环，覆盖 20+ 页面。
 
-### 6 条亮点（子弹版，面试取最有把握的 4-5 条讲）
-- 自研请求基础设施（去重/缓存/重试），重复请求 **↓80%**，弱网成功率 **↑25pp**
+### 5 条亮点（子弹版，面试取最有把握的 3-4 条讲）
 - 重构 RBAC 权限体系，3 角色 × 10 权限，路由级菜单 + 按钮级控件，5 个控制点
 - 封装 3 泛型 Hooks + 2 通用组件，**8+** 页面复用，样板代码 **↓30%**
 - 5 图表 React.memo + Web Vitals 监控，关键渲染 **↓50%**

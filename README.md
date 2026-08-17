@@ -1,6 +1,6 @@
 # TeamHub — 团队协作与效能管理中台
 
-> 基于 React 19 + Ant Design v6 的全栈效能中台，实现 RBAC 三角色权限体系、请求基础设施（去重/缓存/重试）、构建优化和万级数据虚拟滚动。面向前端实习岗位的工程化面试作品。
+> 基于 React 19 + Ant Design v6 的全栈效能中台，实现 RBAC 三角色权限体系、构建优化和万级数据虚拟滚动。面向前端实习岗位的工程化面试作品。
 
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript)](https://www.typescriptlang.org/)
@@ -15,29 +15,9 @@
 
 ## ✨ 核心亮点
 
-> 在 Ant Design Pro v6 基础上进行 6 项工程化改造，每条均含量化数据。
+> 在 Ant Design Pro v6 基础上进行 5 项工程化改造，每条均含量化数据。
 
-### 1. 前端请求基础设施
-
-自研 `withInfra` 请求包装器，一行代码集成三种能力：
-
-| 能力 | 实现方式 | 效果 |
-|------|---------|------|
-| 请求去重 | `Map<string, Promise>` 缓存进行中请求，key = method+url+序列化参数 | 重复请求 **↓80%**（同页 6 次 → 1 次） |
-| TTL 内存缓存 | 内存 Map + LRU 淘汰 + 前缀批量失效，默认 30s TTL | 命中响应 **< 5ms**（网络 50-200ms） |
-| 指数退避重试 | 3 次重试，`baseDelay * 2^retryCount + random(0, 1000ms)` | 弱网成功率 ~70% → **~95%** |
-
-```ts
-// 一行代码获得去重 + 缓存 + 重试
-const user = await withInfra(() => queryCurrentUser(), {
-  cacheKey: 'currentUser',
-  cacheTTL: 30_000,
-});
-```
-
-> 📖 详细话术见 [docs/interview-prep.md](./docs/interview-prep.md#改造点-1请求基础设施)
-
-### 2. RBAC 权限体系
+### 1. RBAC 权限体系
 
 从单一 `canAdmin` 布尔值重构为三角色 × 10 权限的策略模式：
 
@@ -52,9 +32,9 @@ const user = await withInfra(() => queryCurrentUser(), {
 - **按钮级控制**：自研 `<AccessControl>` 组件，有权限渲染 children，无权限渲染 fallback（禁用按钮），5 个控制点
 - **一键演示**：Admin 页面可实时切换三角色，菜单和按钮即时变化
 
-> 📖 详细话术见 [docs/interview-prep.md](./docs/interview-prep.md#改造点-2rbac-权限体系)
+> 📖 详细话术见 [docs/interview-prep.md](./docs/interview-prep.md#改造点-1rbac-权限体系)
 
-### 3. 通用组件与 Hooks 封装
+### 2. 通用组件与 Hooks 封装
 
 TypeScript 泛型保证类型安全，样板代码减少 **~30%**：
 
@@ -63,18 +43,18 @@ TypeScript 泛型保证类型安全，样板代码减少 **~30%**：
 | `useAsyncData<T>` | Hook | 异步四态管理（data/loading/error/refresh），`useRef` 防竞态 | 5+ 页面 |
 | `usePermission` | Hook | 权限判断封装，`is('canDelete')` 一行调用 | 3+ 组件 |
 | `useFormModal<T>` | Hook | `useReducer` 状态机，保证弹窗状态原子更新 | 表单页面 |
-| `ResultCard` | 组件 | 四态统一展示（Skeleton / Error+重试 / Empty / 正常） | 8+ 页面 |
+| `ResultCard` | 组件 | 四态统一展示（Skeleton / Error+重试 / Empty / 正常） | 4+ 页面 |
 | `PageTemplate` | 组件 | 标准页面壳（PageContainer + ResultCard），开箱即用 | 多个页面 |
 
-> 📖 详细话术见 [docs/interview-prep.md](./docs/interview-prep.md#改造点-3组件与-hooks-封装)
+> 📖 详细话术见 [docs/interview-prep.md](./docs/interview-prep.md#改造点-2组件与-hooks-封装)
 
-### 4. 渲染性能优化
+### 3. 渲染性能优化
 
 - 5 个图表组件接入 `React.memo`，React DevTools Profiler 验证 Tab 切换时跳过渲染
 - 关键组件重渲染次数 **↓50%+**
 - Web Vitals 监控埋点（LCP / FCP / CLS），`PerformanceObserver` 零依赖，Console 实时输出评分
 
-### 5. 构建体积优化
+### 4. 构建体积优化
 
 | 指标 | 优化前 | 优化后 | 变化 |
 |------|--------|--------|------|
@@ -84,7 +64,7 @@ TypeScript 泛型保证类型安全，样板代码减少 **~30%**：
 - `codeSplitting: 'bigVendors'` 分包策略，大型依赖独立 chunk，浏览器长期缓存
 - 自研 Bundle 分析脚本（`scripts/analyze-bundle.js`），Top 20 chunk + vendor/app 分类 + 超大文件预警
 
-### 6. 长列表虚拟滚动
+### 5. 长列表虚拟滚动
 
 基于 react-window v2 封装 `<VirtualTable>` 通用组件（10,000 条数据）：
 
@@ -97,7 +77,7 @@ TypeScript 泛型保证类型安全，样板代码减少 **~30%**：
 
 配套 FPS 实时监控 + 性能对比演示页，一键切换普通/虚拟模式，支持 50K 数据流畅滚动。
 
-> 📖 详细话术见 [docs/interview-prep.md](./docs/interview-prep.md#改造点-6长列表虚拟滚动)
+> 📖 详细话术见 [docs/interview-prep.md](./docs/interview-prep.md#改造点-5长列表虚拟滚动)
 
 ---
 
@@ -169,9 +149,6 @@ TeamHub/
 │   │   ├── account/               #   个人中心 / 设置
 │   │   └── chatbot/               #   AI 助手（Ant Design X）
 │   ├── utils/                     # 工具模块
-│   │   ├── requestWithInfra.ts    #   ✨ 请求基础设施（去重/缓存/重试统一入口）
-│   │   ├── requestCache.ts        #   TTL 内存缓存（LRU 淘汰 + 前缀批量失效）
-│   │   ├── requestDedup.ts        #   请求去重（Promise 合并）
 │   │   ├── auth.ts                #   Token 管理
 │   │   ├── performance.ts         #   Web Vitals 性能监控
 │   │   └── fpsMonitor.ts          #   虚拟滚动 FPS 实时监控
@@ -249,7 +226,7 @@ cloudflare-worker/src/routes/
 
 ## 🙏 致谢
 
-本项目基于 [Ant Design Pro v6](https://github.com/ant-design/ant-design-pro) 二次开发，保留了原框架的页面模板、国际化、Mock 开发等基础设施，在此基础上进行了 RBAC 权限、请求基础设施、性能优化等 6 项工程化改造。
+本项目基于 [Ant Design Pro v6](https://github.com/ant-design/ant-design-pro) 二次开发，保留了原框架的页面模板、国际化、Mock 开发等基础设施，在此基础上进行了 RBAC 权限、性能优化等 5 项工程化改造。
 
 感谢 Ant Design Pro 团队提供的优秀企业级中台模板。
 

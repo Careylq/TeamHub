@@ -75,6 +75,13 @@ vi.mock('@umijs/max', () => ({
   FormattedMessage: ({ defaultMessage }: { defaultMessage: string }) => (
     <span>{defaultMessage}</span>
   ),
+  // usePermission / AccessControl 依赖 useModel('@@initialState'),
+  // 这里提供 admin 角色,保证权限分支都能被渲染
+  useModel: () => ({
+    initialState: {
+      currentUser: { access: 'admin' },
+    },
+  }),
 }));
 
 vi.mock('@/services/ant-design-pro/api', () => ({

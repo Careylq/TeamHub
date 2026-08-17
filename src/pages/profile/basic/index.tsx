@@ -1,10 +1,11 @@
 import type { ProColumns } from '@ant-design/pro-components';
-import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { useQuery } from '@tanstack/react-query';
+import { ProTable } from '@ant-design/pro-components';
 import type { DescriptionsProps } from 'antd';
 import { Badge, Card, Descriptions, Divider, Table } from 'antd';
 import type { FC } from 'react';
 import React from 'react';
+import PageTemplate from '@/components/PageTemplate';
+import { useAsyncData } from '@/hooks/useAsyncData';
 import type { BasicGood, BasicProgress } from './data.d';
 import { queryBasicProfile } from './service';
 
@@ -116,16 +117,26 @@ const Descriptions2: DescriptionsProps['items'] = [
 ];
 
 const Basic: FC = () => {
-  const { data, isLoading: loading } = useQuery({
-    queryKey: ['profile-basic'],
-    queryFn: () => queryBasicProfile().then((res) => res.data),
+  // useAsyncData: 一次性获取 profile 数据, 无需 react-query 的缓存/重取特性
+  // (react-query 适合需要缓存失效/乐观更新的复杂服务端状态, 这里用轻量 hook 更合适)
+  const { data, loading, error, refresh } = useAsyncData(async () => {
+    const res = await queryBasicProfile();
+    return res.data;
   });
   const { basicGoods, basicProgress } = data || {
     basicGoods: [],
     basicProgress: [],
   };
   return (
-    <PageContainer>
+    <PageTemplate
+      pageTitle="基础详情页"
+      pageDescription="展示订单退款申请、用户信息、退货商品与退货进度"
+      loading={loading}
+      error={error}
+      onRetry={refresh}
+      isEmpty={!data}
+      emptyText="暂无详情数据"
+    >
       <Card variant="borderless">
         <Descriptions title="退款申请" items={Descriptions1} />
         <Divider size="large" />
@@ -177,7 +188,7 @@ const Basic: FC = () => {
           columns={progressColumns}
         />
       </Card>
-    </PageContainer>
+    </PageTemplate>
   );
 };
 export default Basic;

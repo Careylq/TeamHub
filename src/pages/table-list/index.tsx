@@ -15,6 +15,7 @@ import { Button, Drawer, type FormInstance, Input, message } from 'antd';
 import React, { useCallback, useRef, useState } from 'react';
 import AccessControl from '@/components/AccessControl';
 import { usePermission } from '@/hooks/usePermission';
+import { useFormModal } from '@/hooks/useFormModal';
 import { removeRule, rule } from '@/services/ant-design-pro/api';
 import CreateForm from './components/CreateForm';
 import UpdateForm from './components/UpdateForm';
@@ -24,8 +25,14 @@ const TableList: React.FC = () => {
   const queryClient = useQueryClient();
   const { is } = usePermission();
 
-  const [showDetail, setShowDetail] = useState<boolean>(false);
-  const [currentRow, setCurrentRow] = useState<API.RuleListItem>();
+  // useFormModal: useReducer 状态机管理详情 Drawer 的 open + record,
+  // 保证"打开"与"当前记录"原子更新 (不可能出现 open=true 但 record=undefined)
+  const {
+    open: detailOpen,
+    editingRecord: currentRow,
+    openEdit: openDetail,
+    close: closeDetail,
+  } = useFormModal<API.RuleListItem>();
   const [selectedRowsState, setSelectedRows] = useState<API.RuleListItem[]>([]);
 
   /**
@@ -65,8 +72,7 @@ const TableList: React.FC = () => {
             href="#"
             onClick={(e) => {
               e.preventDefault();
-              setCurrentRow(entity);
-              setShowDetail(true);
+              openDetail(entity);
             }}
           >
             {dom}
@@ -334,11 +340,8 @@ const TableList: React.FC = () => {
 
       <Drawer
         size={600}
-        open={showDetail}
-        onClose={() => {
-          setCurrentRow(undefined);
-          setShowDetail(false);
-        }}
+        open={detailOpen}
+        onClose={closeDetail}
         closable={false}
       >
         {currentRow?.name && (

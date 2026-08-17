@@ -9,7 +9,6 @@ import {
   PageContainer,
   RouteContext,
 } from '@ant-design/pro-components';
-import { useQuery } from '@tanstack/react-query';
 import type { DescriptionsProps } from 'antd';
 import {
   Badge,
@@ -29,6 +28,7 @@ import {
 import type { IconRenderType, StepsProps } from 'antd/es/steps';
 import type { FC } from 'react';
 import React, { useState } from 'react';
+import { useAsyncData } from '@/hooks/useAsyncData';
 import type { AdvancedProfileData } from './data.d';
 import { queryAdvancedProfile } from './service';
 import useStyles from './style.style';
@@ -321,11 +321,17 @@ const Advanced: FC = () => {
     tabActiveKey: 'detail',
   });
 
-  const { data = {}, isLoading: loading } = useQuery<AdvancedProfileData>({
-    queryKey: ['profile-advanced'],
-    queryFn: () => queryAdvancedProfile().then((res) => res.data),
+  // useAsyncData: 一次性获取高级详情数据, 无需 react-query 缓存特性
+  const { data, loading } = useAsyncData<AdvancedProfileData>(async () => {
+    const res = await queryAdvancedProfile();
+    return res.data;
   });
-  const { advancedOperation1, advancedOperation2, advancedOperation3 } = data;
+  const { advancedOperation1, advancedOperation2, advancedOperation3 } =
+    data ?? {
+      advancedOperation1: [],
+      advancedOperation2: [],
+      advancedOperation3: [],
+    };
   const contentList = {
     tab1: (
       <Table
