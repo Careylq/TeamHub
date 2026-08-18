@@ -46,7 +46,8 @@ export const AvatarDropdown: React.FC<GlobalHeaderRightProps> = ({
       loginOut();
       return;
     }
-    // 浅/深主题切换: 直接修改 settings.navTheme, 不依赖 SettingDrawer
+    // 浅/深主题切换: 直接修改全局 settings.navTheme (realDark ↔ light),
+    // ProLayout 读取 settings 实时响应, 无需刷新页面
     if (key === 'theme') {
       setInitialState((s) => ({
         ...(s ?? {}),

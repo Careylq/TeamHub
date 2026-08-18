@@ -147,7 +147,7 @@ const ChatbotPage: React.FC = () => {
     },
     {
       key: 'preset-6',
-      label: '🚀 Ant Design Pro 如何接入后端权限系统？',
+      label: '🚀 RBAC 权限体系如何设计与实现？',
       group: '更早',
     },
     {

@@ -1,9 +1,9 @@
 {
-  "name": "ant-design-pro",
-  "version": "6.0.2",
+  "name": "teamhub",
+  "version": "1.0.0",
   "private": true,
-  "description": "An out-of-box UI solution for enterprise applications",
-  "repository": "git@github.com:ant-design/ant-design-pro.git",
+  "description": "TeamHub — 团队协作与效能管理中台",
+  "repository": "git@github.com:Careylq/TeamHub.git",
   "scripts": {
     "analyze": "cross-env ANALYZE=1 max build",
     "build": "max build",

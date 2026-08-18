@@ -133,7 +133,7 @@ export default defineConfig({
    * @name layout 插件
    * @doc https://umijs.org/docs/max/layout-menu
    */
-  title: 'Ant Design Pro',
+  title: 'TeamHub',
   layout: {
     locale: true,
     ...defaultSettings,
