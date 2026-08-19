@@ -29,7 +29,7 @@
 
 - **10 个语义化权限函数**：`canManageTeam` / `canDelete` / `canApprove` / `canExport` …，策略模式组合角色判断，新增角色只需加一行
 - **路由级控制**：`config/routes.ts` 中 `access` 字段驱动，ProLayout 运行时自动过滤菜单
-- **按钮级控制**：自研 `<AccessControl>` 组件，有权限渲染 children，无权限渲染 fallback（禁用按钮），5 个控制点
+- **按钮级控制**：自研 `<AccessControl>` 组件，有权限渲染 children，无权限渲染 fallback（禁用按钮），8 个控制点（table-list 3 处 + Admin 演示 5 处）
 - **一键演示**：Admin 页面可实时切换三角色，菜单和按钮即时变化
 
 ### 2. 通用组件与 Hooks 封装
@@ -54,10 +54,10 @@ TypeScript 泛型保证类型安全，loading/error 四态样板代码统一接�
 
 | 指标 | 实测值（`npm run build` + 分析脚本）|
 |------|-----------------------------------|
-| JS 总大小 | **5.44 MB**（77 个 chunk）|
-| 业务代码 | 1.75 MB（32.2%）|
-| 第三方依赖 | 3.68 MB（67.8%，独立 vendor chunk）|
-| 最大单 chunk | 1.32 MB（含 @ant-design/plots）|
+| JS 总大小 | **4.89 MB**（55 个 JS 产物）|
+| 业务代码 | 568 KB（11.4%）|
+| 第三方依赖 | 4.33 MB（88.6%，独立 vendor chunk）|
+| 最大单 chunk | 1.48 MB（含 @ant-design/plots）|
 
 - `codeSplitting: 'bigVendors'` 分包策略，大型依赖独立 chunk，配合 content hash 浏览器长期缓存
 - 自研 Bundle 分析脚本（`scripts/analyze-bundle.js`），Top 20 chunk + vendor/app 分类 + 超大文件预警
@@ -72,6 +72,8 @@ TypeScript 泛型保证类型安全，loading/error 四态样板代码统一接�
 | 挂载 DOM 行数 | 10,000+ | **~15**（可视区 + 缓冲区） | ↓ **~99%** |
 
 配套 FPS 实时监控 + 性能对比演示页，一键切换普通/虚拟模式，支持 50K 数据。
+
+- **固定/动态行高双方案**：固定 48px 走 `index × rowHeight` O(1) 定位；动态行高基于 ResizeObserver 测量 + 高度缓存 + 累积定位，演示页可一键切换，变长描述列自动换行撑高
 
 
 ---
