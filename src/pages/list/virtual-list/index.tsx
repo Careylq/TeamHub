@@ -38,13 +38,19 @@ function generateData(count: number) {
   return Array.from({ length: count }, (_, i) => ({
     id: i + 1,
     name: `Task #${i + 1} — ${Math.random().toString(36).slice(2, 8)} project`,
+    // 变长描述: 动态行高模式下换行撑开行高, 固定模式下单行截断 — 同一份数据对比两种行高策略
+    description:
+      `任务 ${i + 1} 的详细描述：` +
+      '动态行高演示文本，用于展示 react-window 对不同高度 item 的测量与定位。'.repeat(
+        (i % 5) + 1,
+      ),
     assignee: ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve'][i % 5],
     status: statuses[i % 4],
     priority: priorities[i % 4],
     progress: Math.round(Math.random() * 100),
-    updatedAt: new Date(
-      Date.now() - Math.floor(Math.random() * 30) * 86400000,
-    ).toISOString().slice(0, 10),
+    updatedAt: new Date(Date.now() - Math.floor(Math.random() * 30) * 86400000)
+      .toISOString()
+      .slice(0, 10),
     callNo: Math.floor(Math.random() * 1000),
   }));
 }
@@ -53,20 +59,37 @@ function generateData(count: number) {
 const columns = [
   { title: 'ID', dataIndex: 'id', width: 80, key: 'id' },
   { title: '任务名称', dataIndex: 'name', width: 300, key: 'name' },
+  { title: '描述', dataIndex: 'description', width: 320, key: 'description' },
   {
-    title: '负责人', dataIndex: 'assignee', width: 120, key: 'assignee',
+    title: '负责人',
+    dataIndex: 'assignee',
+    width: 120,
+    key: 'assignee',
     render: (v: string) => <Tag color="blue">{v}</Tag>,
   },
   {
-    title: '状态', dataIndex: 'status', width: 100, key: 'status',
+    title: '状态',
+    dataIndex: 'status',
+    width: 100,
+    key: 'status',
     render: (v: string) => {
-      const colors: Record<string, string> = { active: 'green', inactive: 'default', pending: 'orange', archived: 'red' };
+      const colors: Record<string, string> = {
+        active: 'green',
+        inactive: 'default',
+        pending: 'orange',
+        archived: 'red',
+      };
       return <Tag color={colors[v]}>{v}</Tag>;
     },
   },
   { title: '优先级', dataIndex: 'priority', width: 100, key: 'priority' },
-  { title: '进度', dataIndex: 'progress', width: 80, key: 'progress',
-    render: (v: number) => `${v}%` },
+  {
+    title: '进度',
+    dataIndex: 'progress',
+    width: 80,
+    key: 'progress',
+    render: (v: number) => `${v}%`,
+  },
   { title: '更新日期', dataIndex: 'updatedAt', width: 120, key: 'updatedAt' },
   { title: '调用量', dataIndex: 'callNo', width: 80, key: 'callNo' },
 ];
@@ -74,6 +97,7 @@ const columns = [
 const VirtualListDemo: React.FC = () => {
   const [dataSize, setDataSize] = useState<number>(10000);
   const [virtual, setVirtual] = useState(true);
+  const [dynamicRowHeight, setDynamicRowHeight] = useState(false);
   const [fps, setFps] = useState<number>(60);
   const [renderTime, setRenderTime] = useState<number>(0);
   const [memory, setMemory] = useState<number | null>(null);
@@ -118,8 +142,11 @@ const VirtualListDemo: React.FC = () => {
       title="虚拟滚动性能演示"
       content={
         <span>
-          数据量: <Tag color="volcano">{dataSize.toLocaleString()} 条</Tag>
-          {' '}| 模式: <Tag color={virtual ? 'green' : 'orange'}>{virtual ? '虚拟滚动 (react-window)' : '普通渲染 (全量 DOM)'}</Tag>
+          数据量: <Tag color="volcano">{dataSize.toLocaleString()} 条</Tag> |
+          模式:{' '}
+          <Tag color={virtual ? 'green' : 'orange'}>
+            {virtual ? '虚拟滚动 (react-window)' : '普通渲染 (全量 DOM)'}
+          </Tag>
         </span>
       }
     >
@@ -145,7 +172,19 @@ const VirtualListDemo: React.FC = () => {
               type={virtual ? 'primary' : 'default'}
               onClick={() => setVirtual(!virtual)}
             >
-              {virtual ? '🔲 虚拟滚动 (点此切换到普通)' : '📄 普通渲染 (点此切换到虚拟)'}
+              {virtual
+                ? '🔲 虚拟滚动 (点此切换到普通)'
+                : '📄 普通渲染 (点此切换到虚拟)'}
+            </Button>
+          </Col>
+          <Col>
+            <Button
+              type={dynamicRowHeight ? 'primary' : 'default'}
+              onClick={() => setDynamicRowHeight(!dynamicRowHeight)}
+            >
+              {dynamicRowHeight
+                ? '📏 动态行高 (ResizeObserver 测量)'
+                : '📏 固定行高 48px (点此切换动态)'}
             </Button>
           </Col>
         </Row>
@@ -159,7 +198,10 @@ const VirtualListDemo: React.FC = () => {
               title="实时 FPS"
               value={fps}
               suffix="fps"
-              valueStyle={{ color: fps >= 55 ? '#52c41a' : fps >= 30 ? '#faad14' : '#ff4d4f' }}
+              valueStyle={{
+                color:
+                  fps >= 55 ? '#52c41a' : fps >= 30 ? '#faad14' : '#ff4d4f',
+              }}
             />
           </Col>
           <Col span={6}>
@@ -167,7 +209,14 @@ const VirtualListDemo: React.FC = () => {
               title="渲染耗时"
               value={renderTime.toFixed(1)}
               suffix="ms"
-              valueStyle={{ color: renderTime < 200 ? '#52c41a' : renderTime < 500 ? '#faad14' : '#ff4d4f' }}
+              valueStyle={{
+                color:
+                  renderTime < 200
+                    ? '#52c41a'
+                    : renderTime < 500
+                      ? '#faad14'
+                      : '#ff4d4f',
+              }}
             />
           </Col>
           <Col span={6}>
@@ -175,7 +224,9 @@ const VirtualListDemo: React.FC = () => {
               title="JS 堆内存"
               value={memory ?? '-'}
               suffix="MB"
-              valueStyle={{ color: (memory ?? 0) < 100 ? '#52c41a' : '#faad14' }}
+              valueStyle={{
+                color: (memory ?? 0) < 100 ? '#52c41a' : '#faad14',
+              }}
             />
           </Col>
           <Col span={6}>
@@ -206,6 +257,7 @@ const VirtualListDemo: React.FC = () => {
           columns={columns}
           rowKey="id"
           rowHeight={48}
+          dynamicRowHeight={dynamicRowHeight}
           visibleHeight={600}
           virtual={virtual}
         />
