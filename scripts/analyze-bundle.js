@@ -56,9 +56,43 @@ function analyze() {
   let vendorJS = 0;
   let appJS = 0;
 
+  // 已知第三方大依赖的特征串 (用于探测不带 node_modules 前缀的 vendor chunk)
+  const VENDOR_MARKERS = [
+    '@ant-design',
+    'node_modules',
+    'antd',
+    'd3',
+    'echarts',
+    'g2',
+    'dayjs',
+    'react',
+    'lodash',
+  ];
+
+  function isVendorChunk(file) {
+    // 1. 文件名带 node_modules 前缀 → 直接判 vendor
+    if (file.name.startsWith('node_modules')) return true;
+    // 2. 文件名含 antd/d3 等 → 判 vendor
+    if (/antd|d3|echarts|g2|dayjs|lodash|react-window|react-query/.test(file.name)) {
+      return true;
+    }
+    // 3. 内容探测: 读文件开头, 若含第三方特征串 → vendor (规避哈希后丢失前缀的情况)
+    try {
+      const fullPath = path.join(DIST_DIR, file.path);
+      const fd = fs.openSync(fullPath, 'r');
+      const buf = Buffer.alloc(4096);
+      fs.readSync(fd, buf, 0, 4096, 0);
+      fs.closeSync(fd);
+      const head = buf.toString('utf8');
+      return VENDOR_MARKERS.some((m) => head.includes(m));
+    } catch {
+      return false;
+    }
+  }
+
   for (const f of files) {
     totalJS += f.size;
-    if (f.name.startsWith('node_modules')) {
+    if (isVendorChunk(f)) {
       vendorJS += f.size;
     } else {
       appJS += f.size;
@@ -81,20 +115,19 @@ function analyze() {
     console.log(`  ${formatSize(f.size).padEnd(10)} ${bar} ${f.name.slice(0, 70)}`);
   }
 
-  // 检查首屏关键 chunk
-  console.log('\n🔍 首屏关键 chunk 分析:\n');
+  // 入口 chunk 分析 (诚实口径: 只统计非 async 的入口文件)
+  console.log('\n🔍 入口 chunk 分析:\n');
 
-  const entryFiles = files.filter(
-    (f) =>
-      f.name.includes('umi') ||
-      f.name.includes('layouts') ||
-      f.name.includes('root') ||
-      f.name.startsWith('__') === false,
+  const entryFiles = files.filter((f) => !f.name.endsWith('.async.js'));
+  const entrySize = entryFiles.reduce((s, f) => s + f.size, 0);
+  console.log(`  入口 JS 体积: ${formatSize(entrySize)} (${entryFiles.length} 个非 async 文件)`);
+  if (entryFiles.length > 0) {
+    console.log(`  - ${entryFiles.map((f) => f.name).join(', ')}`);
+  }
+  console.log(
+    '  (注: 完整首屏还包含入口静态依赖的 framework/layout 异步 chunk,\n' +
+    '   精确首屏分析请用 Lighthouse 或 webpack-bundle-analyzer)\n',
   );
-
-  const criticalSize = entryFiles.reduce((s, f) => s + f.size, 0);
-  console.log(`  估计首屏 JS 体积: ${formatSize(criticalSize)}`);
-  console.log(`  (包含 framework + layout + 首页路由 chunk)\n`);
 
   // 大文件警告
   const largeFiles = files.filter((f) => f.size > 500 * 1024);
